@@ -15,6 +15,7 @@ fx-zoo/
 ├── cursor/                 # 光标：跟随、磁吸、拖尾
 ├── scroll/                 # 滚动：视差、滚动驱动、吸顶
 └── typography/             # 文字：逐字入场、拆分、可变字体
+    └── 002-type-sound/
 ```
 
 > 分类目录会随着效果增加逐步补齐。
@@ -24,6 +25,7 @@ fx-zoo/
 | 编号 | 效果 | 分类 | 技术 | 来源 |
 | --- | --- | --- | --- | --- |
 | [001](loading/001-jiejoe-loader/) | JIEJOE 双层滑出加载 | loading | Lottie + GSAP | jiejoe.com |
+| [002](typography/002-type-sound/) | 打字机音效文字 | typography | Web Audio + Canvas | 原创 |
 
 ## 预览
 

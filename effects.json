@@ -20,6 +20,19 @@
       "source": "https://www.jiejoe.com/home",
       "license": "code MIT / assets third-party (see NOTICE.md)",
       "added": "2026-12-07"
+    },
+    {
+      "id": "002",
+      "slug": "type-sound",
+      "name": "打字机音效文字",
+      "name_en": "Typewriter with live sound",
+      "category": "typography",
+      "path": "typography/002-type-sound/",
+      "tech": ["Web Audio API", "Canvas", "Vanilla JS"],
+      "tags": ["typewriter", "sound", "audio", "text", "waveform"],
+      "source": "original",
+      "license": "MIT",
+      "added": "2026-12-07"
     }
   ]
 }
