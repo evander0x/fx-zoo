@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "updated": "2026-12-07",
+  "categories": [
+    { "id": "loading", "name": "加载态", "path": "loading", "desc": "Loading、骨架屏、进度、首屏转场" },
+    { "id": "cursor", "name": "光标", "path": "cursor", "desc": "跟随、磁吸、拖尾、悬停反馈" },
+    { "id": "scroll", "name": "滚动", "path": "scroll", "desc": "视差、滚动驱动、吸顶、平滑滚动" },
+    { "id": "typography", "name": "文字", "path": "typography", "desc": "逐字入场、拆分、可变字体、描边" }
+  ],
+  "effects": [
+    {
+      "id": "001",
+      "slug": "jiejoe-loader",
+      "name": "JIEJOE 双层滑出加载",
+      "name_en": "Double-layer wipe loader",
+      "category": "loading",
+      "path": "loading/001-jiejoe-loader/",
+      "tech": ["lottie-web", "GSAP"],
+      "tags": ["loader", "transition", "lottie", "wipe", "logo"],
+      "source": "https://www.jiejoe.com/home",
+      "license": "code MIT / assets third-party (see NOTICE.md)",
+      "added": "2026-12-07"
+    }
+  ]
+}

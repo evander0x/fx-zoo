@@ -1,0 +1,316 @@
+/* =========================================================================
+   001 · JIEJOE 双层滑出加载
+   下列「全局重置 / Loading 层」规则逐条搬自 jiejoe.com 的 app.7caea476.css，
+   数值未改动，仅调整资源路径。
+   第三方素材版权见仓库根目录 NOTICE.md。
+   ========================================================================= */
+
+/* ---------- 1. 站点全局重置（原样） ---------- */
+* {
+  margin: 0;
+  padding: 0;
+  font-size: 2vmin;
+  --theme_black: #171717;
+  --theme_white: #f7f7f7;
+  --theme_green: #17f700;
+}
+
+img,
+p {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  user-select: none;
+}
+
+img {
+  pointer-events: none;
+}
+
+/* 注意：原站用这条让所有 div 默认 flex，Loading 的居中就靠它 */
+div {
+  display: flex;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+::-webkit-scrollbar {
+  display: none;
+}
+
+::-moz-selection {
+  background-color: var(--theme_green);
+  color: var(--theme_black);
+}
+
+::selection {
+  background-color: var(--theme_green);
+  color: var(--theme_black);
+}
+
+body {
+  width: 100%;
+  background-color: var(--theme_black);
+}
+
+/* 窄屏时 root 字号从 2vmin 变 1vmax，rem 基准随之变化 */
+@media screen and (max-aspect-ratio: 3/2) {
+  * {
+    font-size: 1vmax;
+  }
+}
+
+/* 原站把系统字体 Impact 用 MyFonts 打包成 webfont 下发（eng）。
+   Impact 在 macOS / Windows 上都自带，这里直接 local() 引用，
+   不再随仓库分发字体文件，避免违反其授权。 */
+@font-face {
+  font-family: eng;
+  src: local("Impact"), local("Impact Regular");
+  font-display: block;
+}
+
+/* ---------- 2. Loading 层（原样） ---------- */
+.loading {
+  --scale_nums: 0.6;
+  position: fixed;
+  justify-content: center;
+  align-items: center;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 10000000000;
+}
+
+.loading_greenblock {
+  background: var(--theme_green) url(assets/pattern.svg) repeat;
+  background-size: 30%;
+}
+
+.loading_blackblock,
+.loading_greenblock {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+
+.loading_blackblock {
+  background-color: var(--theme_black);
+}
+
+.loading_animation {
+  flex-direction: column;
+  align-items: center;
+}
+
+.loading_animation_icon {
+  width: calc(25rem * var(--scale_nums));
+  height: calc(25rem * var(--scale_nums));
+}
+
+.loading_animation_tip {
+  font-family: eng, Impact, "Arial Black", sans-serif;
+  font-size: calc(1.5rem * var(--scale_nums));
+  color: var(--theme_green);
+  letter-spacing: calc(.3rem * var(--scale_nums));
+  margin-right: calc(-.3rem * var(--scale_nums));
+  transform: translateY(calc(-6rem * var(--scale_nums)));
+}
+
+@media screen and (max-aspect-ratio: 3/2) {
+  .loading {
+    --scale_nums: 1;
+  }
+}
+
+@media screen and (max-aspect-ratio: 1/1) {
+  .loading {
+    --scale_nums: 0.8;
+  }
+}
+
+/* ---------- 3. 演示用页面内容（非原站） ---------- */
+#app {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+}
+
+#page {
+  display: flex;
+  box-sizing: border-box;
+  position: relative;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 100vh;
+  padding: 3rem 4rem 2.4rem;
+  background: var(--theme_black);
+  overflow: hidden;
+}
+
+#page::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle at 78% 12%, rgba(23, 247, 0, .16), transparent 42%),
+    radial-gradient(circle at 8% 88%, rgba(23, 247, 0, .08), transparent 38%);
+  pointer-events: none;
+}
+
+.page_head,
+.page_foot,
+.page_hero {
+  display: flex;
+}
+
+.page_head,
+.page_foot {
+  font-family: eng, Impact, "Arial Black", sans-serif;
+  position: relative;
+  justify-content: space-between;
+  align-items: center;
+  font-family: eng, Impact, "Arial Black", sans-serif;
+  font-size: .72rem;
+  letter-spacing: .12rem;
+  color: var(--theme_green);
+  opacity: .75;
+}
+
+.page_foot {
+  color: var(--theme_white);
+  opacity: .35;
+}
+
+.page_hero {
+  position: relative;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1;
+  gap: 1.2rem;
+}
+
+.page_title {
+  font-family: eng, Impact, "Arial Black", sans-serif;
+  font-weight: 400;
+  font-size: 14rem;
+  line-height: .88;
+  margin: .4rem 0 .6rem;
+  letter-spacing: -.02em;
+  color: var(--theme_green);
+}
+
+.page_sub {
+  font-size: 1.1rem;
+  letter-spacing: .18rem;
+  color: var(--theme_white);
+  opacity: .9;
+}
+
+.page_desc {
+  max-width: 34rem;
+  margin-top: .8rem;
+  font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: .78rem;
+  line-height: 2;
+  letter-spacing: .04rem;
+  color: var(--theme_white);
+  opacity: .45;
+}
+
+@media screen and (max-aspect-ratio: 1/1) {
+  #page {
+    padding: 2rem 1.6rem 1.6rem;
+  }
+
+  .page_title {
+    font-size: 8rem;
+  }
+
+  .page_desc {
+    max-width: none;
+  }
+}
+
+/* ---------- 4. 演示控制面板（非原站） ---------- */
+.demo_ui {
+  position: fixed;
+  right: 1.2rem;
+  bottom: 1.2rem;
+  z-index: 10000000001;
+  flex-direction: column;
+  gap: .55rem;
+  width: 19rem;
+  padding: .9rem 1rem;
+  border: 1px solid rgba(23, 247, 0, .45);
+  background: rgba(10, 10, 10, .82);
+  backdrop-filter: blur(6px);
+  font-family: eng, Impact, "Arial Black", sans-serif;
+  font-size: .6rem;
+  letter-spacing: .06rem;
+  color: var(--theme_white);
+}
+
+.demo_ui_row {
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: .6rem;
+}
+
+.demo_ui_row b {
+  font-weight: 400;
+  font-size: .6rem;
+  color: var(--theme_green);
+  opacity: .8;
+  flex-shrink: 0;
+}
+
+.demo_ui_row span {
+  font-size: .6rem;
+  color: var(--theme_white);
+  opacity: .75;
+  text-align: right;
+}
+
+.demo_ui_btns {
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin-top: .15rem;
+}
+
+.demo_ui_btns button {
+  flex: 1 1 45%;
+  padding: .42rem .3rem;
+  border: 1px solid rgba(23, 247, 0, .5);
+  background: transparent;
+  color: var(--theme_green);
+  font-family: inherit;
+  font-size: .6rem;
+  letter-spacing: .05rem;
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease;
+}
+
+.demo_ui_btns button:hover {
+  background: var(--theme_green);
+  color: var(--theme_black);
+}
+
+.demo_ui_note {
+  font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: .58rem;
+  line-height: 1.7;
+  letter-spacing: 0;
+  color: var(--theme_white);
+  opacity: .3;
+}
+
+@media screen and (max-aspect-ratio: 1/1) {
+  .demo_ui {
+    left: 1rem;
+    right: 1rem;
+    bottom: 1rem;
+    width: auto;
+  }
+}

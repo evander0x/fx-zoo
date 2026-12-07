@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>001 · JIEJOE 双层滑出加载 — fx-zoo</title>
+  <meta name="theme-color" content="#17f700">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <div id="app">
+
+    <!-- ===== 被 Loading 遮住的页面内容（示意） ===== -->
+    <main id="page">
+      <header class="page_head">
+        <span class="page_tag">DEMO / REVERSE ENGINEERING</span>
+        <span class="page_tag" id="page_route">ROUTE / HOME</span>
+      </header>
+
+      <section class="page_hero">
+        <h1 class="page_title">JIEJOE</h1>
+        <p class="page_sub">视觉设计者 · 网站 / 平面 / 视频 / 交互</p>
+        <p class="page_desc">
+          首屏的这套 Loading 是从 jiejoe.com 线上产物里拆出来的：
+          Lottie 动画数据、GSAP 时间轴参数、绿黑双层滑出的顺序与圆角，均与原站一致。
+        </p>
+      </section>
+
+      <footer class="page_foot">
+        <span>UNOFFICIAL REPRODUCTION</span>
+        <span>LOTTIE + GSAP</span>
+      </footer>
+    </main>
+
+    <!-- ===== 复刻的 Loading 层：DOM 顺序与原站完全一致 ===== -->
+    <div class="loading" id="loading">
+      <div class="loading_greenblock"></div>
+      <div class="loading_blackblock"></div>
+      <div class="loading_animation">
+        <div class="loading_animation_icon"></div>
+        <p class="loading_animation_tip">LOADING</p>
+      </div>
+    </div>
+
+    <!-- ===== 仅用于演示的控制面板（?ui=0 可隐藏） ===== -->
+    <aside class="demo_ui" id="demo_ui">
+      <div class="demo_ui_row">
+        <b>STATE</b>
+        <span id="ui_state">—</span>
+      </div>
+      <div class="demo_ui_row">
+        <b>FRAME</b>
+        <span id="ui_frame">0 / 270</span>
+      </div>
+      <div class="demo_ui_row">
+        <b>STORE</b>
+        <span id="ui_store">if_firstin: —</span>
+      </div>
+      <div class="demo_ui_btns">
+        <button data-act="first" type="button">重播首屏</button>
+        <button data-act="route" type="button">路由切换</button>
+        <button data-act="jump" type="button">跳到结尾</button>
+        <button data-act="reset" type="button">清除记录</button>
+      </div>
+      <p class="demo_ui_note">
+        首次访问会完整播放 270 帧（约 9s）；回访（if_firstin 已写入）在页面 ready 后直接闪出——那是原站的真实行为。
+      </p>
+    </aside>
+
+  </div>
+
+  <script src="vendor/gsap.min.js"></script>
+  <script src="vendor/lottie.min.js"></script>
+  <script src="animation.js"></script>
+  <script src="app.js"></script>
+</body>
+
+</html>
