@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#04070a">
+  <title>003 · 鼠标点击波纹 — fx-zoo</title>
+  <meta name="description" content="从鼠标点击位置扩散的 Canvas 波纹效果：三层圆环、粒子与中心闪光，零依赖。">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="scene" aria-hidden="true">
+    <div class="glow glow-a"></div>
+    <div class="glow glow-b"></div>
+    <div class="grid"></div>
+    <div class="index-mark">003</div>
+    <div class="reticle">
+      <span class="reticle-ring ring-1"></span>
+      <span class="reticle-ring ring-2"></span>
+      <span class="reticle-ring ring-3"></span>
+      <span class="reticle-cross cross-x"></span>
+      <span class="reticle-cross cross-y"></span>
+      <span class="reticle-dot"></span>
+    </div>
+    <div class="grain"></div>
+    <div class="vignette"></div>
+  </div>
+
+  <canvas id="ripple-canvas" aria-hidden="true"></canvas>
+
+  <div class="chrome" id="chrome">
+    <header class="topbar">
+      <a class="brand" href="../../" data-no-ripple>
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>FX—ZOO</span>
+        <i>/</i>
+        <span class="brand-dim">CURSOR</span>
+        <b>003</b>
+      </a>
+      <p class="top-meta"><span class="live-dot" aria-hidden="true"></span> POINTERDOWN / CANVAS</p>
+    </header>
+
+    <main class="hero">
+      <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span> CLICK FEEDBACK / 003</p>
+      <h1>
+        <span class="headline-sans">点一下，</span>
+        <span class="headline-serif">光就荡开。</span>
+      </h1>
+      <p class="lede">
+        轻点任意位置，波纹从指针处扩散。<br>
+        三层圆环、中心闪光与细小粒子，全部实时生成。
+      </p>
+      <p class="gesture" aria-hidden="true">
+        <span class="gesture-dot"></span>
+        MOVE&nbsp;&nbsp;/&nbsp;&nbsp;CLICK&nbsp;&nbsp;/&nbsp;&nbsp;RIPPLE
+      </p>
+    </main>
+
+    <footer class="bottombar">
+      <div class="counter" aria-live="polite">
+        <span class="counter-label">BURSTS</span>
+        <strong id="count">000</strong>
+      </div>
+      <div class="actions">
+        <button type="button" id="centerBtn" data-no-ripple>中心触发 <kbd>Space</kbd></button>
+        <button type="button" id="clearBtn" data-no-ripple>清除画面</button>
+      </div>
+      <p class="credits">CANVAS 2D · DPR ≤ 2 · ZERO DEPENDENCIES</p>
+    </footer>
+  </div>
+
+  <p class="coach" id="coach" aria-hidden="true">点击任意处</p>
+
+  <script src="effect.js"></script>
+  <script>
+    (function () {
+      const canvas = document.getElementById('ripple-canvas');
+      const countEl = document.getElementById('count');
+      let bursts = 0;
+
+      const effect = new ClickRipple(canvas, {
+        particleCount: 22,
+        maxRadius: null,
+        onBurst: function () {
+          bursts += 1;
+          countEl.textContent = String(bursts).padStart(3, '0');
+        }
+      });
+
+      function centerBurst() {
+        const rect = canvas.getBoundingClientRect();
+        effect.burst(rect.width / 2, rect.height / 2, { strength: 1.15 });
+      }
+
+      document.getElementById('centerBtn').addEventListener('click', centerBurst);
+      document.getElementById('clearBtn').addEventListener('click', function () {
+        effect.clear();
+      });
+
+      document.addEventListener('keydown', function (event) {
+        if (event.code !== 'Space') return;
+        const tag = event.target && event.target.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
+        event.preventDefault();
+        centerBurst();
+      });
+
+      if (new URLSearchParams(location.search).get('ui') === '0') {
+        document.body.classList.add('is-bare');
+        document.getElementById('chrome').setAttribute('aria-hidden', 'true');
+        document.getElementById('coach').setAttribute('aria-hidden', 'true');
+      }
+
+      // A quiet first demonstration, then get out of the way.
+      window.setTimeout(function () {
+        const rect = canvas.getBoundingClientRect();
+        effect.burst(rect.width * 0.5, rect.height * 0.46, { strength: 0.9 });
+      }, 520);
+
+      window.addEventListener('beforeunload', function () { effect.destroy(); });
+    })();
+  </script>
+</body>
+</html>

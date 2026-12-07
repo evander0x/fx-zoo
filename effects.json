@@ -33,6 +33,19 @@
       "source": "original",
       "license": "MIT",
       "added": "2026-12-07"
+    },
+    {
+      "id": "003",
+      "slug": "click-ripple",
+      "name": "鼠标点击波纹",
+      "name_en": "Pointer click ripple",
+      "category": "cursor",
+      "path": "cursor/003-click-ripple/",
+      "tech": ["Canvas", "Vanilla JS"],
+      "tags": ["click", "ripple", "particles", "pointer", "feedback"],
+      "source": "original",
+      "license": "MIT",
+      "added": "2026-12-07"
     }
   ]
 }

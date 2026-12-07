@@ -13,6 +13,7 @@ fx-zoo/
 ├── loading/                # 加载态：Loading、骨架屏、进度、转场
 │   └── 001-jiejoe-loader/
 ├── cursor/                 # 光标：跟随、磁吸、拖尾
+│   └── 003-click-ripple/
 ├── scroll/                 # 滚动：视差、滚动驱动、吸顶
 └── typography/             # 文字：逐字入场、拆分、可变字体
     └── 002-type-sound/
@@ -26,6 +27,7 @@ fx-zoo/
 | --- | --- | --- | --- | --- |
 | [001](loading/001-jiejoe-loader/) | JIEJOE 双层滑出加载 | loading | Lottie + GSAP | jiejoe.com |
 | [002](typography/002-type-sound/) | 打字机音效文字 | typography | Web Audio + Canvas | 原创 |
+| [003](cursor/003-click-ripple/) | 鼠标点击波纹 | cursor | Canvas 2D + Vanilla JS | 原创 |
 
 ## 预览
 
