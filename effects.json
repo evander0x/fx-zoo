@@ -59,6 +59,19 @@
       "source": "original",
       "license": "MIT",
       "added": "2026-12-07"
+    },
+    {
+      "id": "005",
+      "slug": "particle-dissolve-3d",
+      "name": "文字随滚动溶解成粒子（3D）",
+      "name_en": "Scroll-driven text dissolve (3D)",
+      "category": "typography",
+      "path": "typography/005-particle-dissolve-3d/",
+      "tech": ["Three.js", "ShaderMaterial", "WebGL"],
+      "tags": ["text", "particles", "scroll", "dissolve", "3d", "glsl"],
+      "source": "original",
+      "license": "MIT",
+      "added": "2026-12-07"
     }
   ]
 }
