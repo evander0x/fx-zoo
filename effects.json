@@ -67,8 +67,8 @@
       "name_en": "Scroll-driven text dissolve (3D)",
       "category": "typography",
       "path": "typography/005-particle-dissolve-3d/",
-      "tech": ["Three.js", "ShaderMaterial", "WebGL"],
-      "tags": ["text", "particles", "scroll", "dissolve", "3d", "glsl"],
+      "tech": ["Three.js", "ShaderMaterial", "WebGL", "Bloom"],
+      "tags": ["text", "particles", "scroll", "dissolve", "3d", "glsl", "bloom"],
       "source": "original",
       "license": "MIT",
       "added": "2026-12-07"
