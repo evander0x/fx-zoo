@@ -46,6 +46,19 @@
       "source": "original",
       "license": "MIT",
       "added": "2026-12-07"
+    },
+    {
+      "id": "004",
+      "slug": "particle-dissolve",
+      "name": "文字随滚动溶解成粒子",
+      "name_en": "Scroll-driven text dissolve",
+      "category": "typography",
+      "path": "typography/004-particle-dissolve/",
+      "tech": ["Canvas 2D", "Vanilla JS"],
+      "tags": ["text", "particles", "scroll", "dissolve", "canvas"],
+      "source": "original",
+      "license": "MIT",
+      "added": "2026-12-07"
     }
   ]
 }

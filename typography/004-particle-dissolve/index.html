@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>004 · 文字随滚动溶解成粒子</title>
+  <meta name="description" content="Canvas 2D 实现：文字随滚动逐渐消失，消失处化为粒子飘散。">
+  <style>
+    :root {
+      --bg: #07111f;
+      --fg: #e8f0ff;
+      --muted: rgba(232, 240, 255, .45);
+      --accent: #7ef0c4;
+      --line: rgba(232, 240, 255, .14);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html { background: var(--bg); }
+
+    body {
+      color: var(--fg);
+      font-family: "Helvetica Neue", Helvetica, Arial, "PingFang SC", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* ---------- 前导 / 收尾（只是让滚动有上下文） ---------- */
+    .intro,
+    .outro {
+      position: relative;
+      height: 100vh;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 0 8vw;
+    }
+
+    .intro-kicker,
+    .stage-label {
+      font-size: 11px;
+      letter-spacing: .28em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .intro h1 {
+      margin-top: 18px;
+      font-size: clamp(28px, 4.6vw, 60px);
+      font-weight: 600;
+      letter-spacing: -.03em;
+      line-height: 1.1;
+    }
+
+    .intro p {
+      margin-top: 22px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .scroll-cue {
+      position: absolute;
+      bottom: 8vh;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      letter-spacing: .28em;
+      color: var(--muted);
+    }
+
+    .scroll-cue::after {
+      content: "";
+      display: block;
+      width: 1px;
+      height: 42px;
+      margin: 14px auto 0;
+      background: linear-gradient(to bottom, var(--muted), transparent);
+    }
+
+    /* ---------- 效果区 ---------- */
+    .fx {
+      position: relative;
+      height: 320vh;
+    }
+
+    .fx-stage {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow: hidden;
+      background:
+        radial-gradient(120% 80% at 50% 0%, #0d1b30 0%, transparent 60%),
+        radial-gradient(90% 70% at 50% 100%, #0a1a2c 0%, transparent 65%),
+        var(--bg);
+    }
+
+    .fx-stage canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .stage-label {
+      position: absolute;
+      top: 32px;
+      left: 40px;
+      z-index: 2;
+    }
+
+    .stage-label b {
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .fx-meter {
+      position: absolute;
+      left: 40px;
+      bottom: 40px;
+      width: 160px;
+      height: 2px;
+      background: var(--line);
+      z-index: 2;
+    }
+
+    .fx-meter i {
+      display: block;
+      height: 100%;
+      background: var(--accent);
+      transform-origin: left center;
+      transform: scaleX(0);
+    }
+
+    .fx-meter-label {
+      position: absolute;
+      left: 40px;
+      bottom: 52px;
+      font-size: 10px;
+      letter-spacing: .22em;
+      color: var(--muted);
+      z-index: 2;
+    }
+
+    .fx-hint {
+      position: absolute;
+      right: 40px;
+      bottom: 40px;
+      font-size: 11px;
+      letter-spacing: .22em;
+      color: var(--muted);
+      z-index: 2;
+    }
+
+    .sr-only {
+      position: absolute !important;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 640px) {
+      .stage-label,
+      .fx-meter,
+      .fx-meter-label { left: 20px; }
+      .fx-hint { right: 20px; }
+      .fx-meter { width: 110px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .scroll-cue::after { display: none; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <section class="intro">
+    <div>
+      <p class="intro-kicker">fx-zoo · 004 · typography</p>
+      <h1>文字随滚动，<br>一块一块地散成粒子。</h1>
+      <p>继续向下滚动，标题会从左侧开始被"吃掉"，<br>每个消失的像素都会变成一粒会飘的尘埃。</p>
+    </div>
+    <p class="scroll-cue">SCROLL</p>
+  </section>
+
+  <section class="fx" id="fx">
+    <div class="fx-stage" id="stage" data-lines="CREATIVE|MOTION">
+      <canvas id="fx-canvas" aria-hidden="true"></canvas>
+      <h2 class="sr-only">CREATIVE MOTION —— 文字随滚动溶解成粒子</h2>
+      <p class="stage-label">FX-ZOO <b>/ 004</b> · PARTICLE DISSOLVE</p>
+      <p class="fx-meter-label">DISSOLVE</p>
+      <div class="fx-meter"><i id="fx-meter"></i></div>
+      <p class="fx-hint">SCROLL TO DISSOLVE</p>
+    </div>
+  </section>
+
+  <section class="outro">
+    <div>
+      <p class="intro-kicker">THE END</p>
+      <h1 style="margin-top:18px;font-size:clamp(24px,3vw,40px);font-weight:600;letter-spacing:-.03em;">
+        滚回去，粒子会自己飞回字上。
+      </h1>
+    </div>
+  </section>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ============================================================
+         004 · 文字随滚动溶解成粒子
+         ------------------------------------------------------------
+         思路：
+         1. 离屏画布画一遍文字，逐像素采样得到粒子「家」的位置；
+         2. 给每个像素/粒子一个阈值 t（噪声 + 从左到右），滚动进度 p > t 时：
+            - 文字遮罩把该像素擦掉
+            - 粒子从家的位置开始漂散
+         3. 遮罩用低分辨率 ImageData 生成，再放大做 destination-in，
+            比逐像素改文字便宜一个量级；
+         4. 位移是 p 的纯函数（不是时间积分），所以往回滚粒子会原路飞回。
+         ============================================================ */
+
+      const section = document.getElementById('fx');
+      const stage = document.getElementById('stage');
+      const canvas = document.getElementById('fx-canvas');
+      const meter = document.getElementById('fx-meter');
+
+      const ctx = canvas.getContext('2d');
+
+      const LINES = (stage.dataset.lines || 'CREATIVE|MOTION').split('|');
+      const MAX_PARTICLES = 14000;
+      const MASK_CELL = 4;      // 遮罩一格多少 CSS px
+      const EDGE = 0.035;       // 溶解边缘的柔度
+      const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      let W = 0, H = 0, DPR = 1;
+      let srcText, layer, lctx;
+      let maskCanvas, mctx, maskData, maskT, cols = 0, rows = 0;
+      let particles = [];
+      let q = 0;                // 平滑后的滚动进度 0..1
+      let target = 0;
+      let raf = 0;
+
+      /* ---------------- 噪声：阈值场的基础 ---------------- */
+      function hash(x, y) {
+        const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+        return s - Math.floor(s);
+      }
+
+      function noise2(x, y) {
+        const xi = Math.floor(x), yi = Math.floor(y);
+        const xf = x - xi, yf = y - yi;
+        const u = xf * xf * (3 - 2 * xf);
+        const v = yf * yf * (3 - 2 * yf);
+        const a = hash(xi, yi), b = hash(xi + 1, yi);
+        const c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
+        return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+      }
+
+      /* 归一化坐标 (0..1) → 该点开始溶解的进度阈值 */
+      function thresholdAt(nx, ny) {
+        const n = noise2(nx * 2.2, ny * 2.2);        // 低频噪声 → 大块大块地碎
+        return 0.94 * (0.58 * n + 0.42 * nx);        // 叠一个从左往右的扫过
+      }
+
+      /* ---------------- 尺寸 / 重建 ---------------- */
+      function resize() {
+        W = Math.max(320, stage.clientWidth);
+        H = Math.max(320, stage.clientHeight);
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.round(W * DPR);
+        canvas.height = Math.round(H * DPR);
+        canvas.style.width = W + 'px';
+        canvas.style.height = H + 'px';
+
+        srcText = document.createElement('canvas');
+        srcText.width = canvas.width;
+        srcText.height = canvas.height;
+
+        layer = document.createElement('canvas');
+        layer.width = canvas.width;
+        layer.height = canvas.height;
+        lctx = layer.getContext('2d');
+
+        buildText();
+        buildMask();
+        buildParticles();
+        render(q);
+      }
+
+      /* ---------------- 1. 把文字画到离屏画布 ---------------- */
+      function buildText() {
+        const tctx = srcText.getContext('2d');
+        tctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        tctx.clearRect(0, 0, W, H);
+
+        const maxW = W * 0.92;
+        const maxH = H * 0.62;
+        let size = Math.min(W * 0.22, H * 0.34);
+
+        const fontOf = (s) => `800 ${s}px "Helvetica Neue", Helvetica, Arial, "PingFang SC", sans-serif`;
+
+        // 先按最宽的一行缩放
+        tctx.font = fontOf(size);
+        let widest = Math.max(...LINES.map((l) => tctx.measureText(l).width));
+        size *= Math.min(1, maxW / widest);
+
+        // 再按总高度约束一次
+        let lh = size * 1.02;
+        if (lh * LINES.length > maxH) {
+          size *= maxH / (lh * LINES.length);
+          lh = size * 1.02;
+        }
+
+        tctx.font = fontOf(size);
+        tctx.textAlign = 'center';
+        tctx.textBaseline = 'middle';
+
+        const grad = tctx.createLinearGradient(0, H * 0.25, 0, H * 0.75);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(1, '#a9bcd8');
+        tctx.fillStyle = grad;
+
+        const startY = H / 2 - ((LINES.length - 1) * lh) / 2;
+        LINES.forEach((line, i) => tctx.fillText(line, W / 2, startY + i * lh));
+      }
+
+      /* ---------------- 2. 低分辨率阈值遮罩 ---------------- */
+      function buildMask() {
+        cols = Math.max(1, Math.ceil(W / MASK_CELL));
+        rows = Math.max(1, Math.ceil(H / MASK_CELL));
+
+        maskCanvas = document.createElement('canvas');
+        maskCanvas.width = cols;
+        maskCanvas.height = rows;
+        mctx = maskCanvas.getContext('2d');
+        maskData = mctx.createImageData(cols, rows);
+
+        maskT = new Float32Array(cols * rows);
+        for (let y = 0; y < rows; y++) {
+          for (let x = 0; x < cols; x++) {
+            maskT[y * cols + x] = thresholdAt((x + 0.5) / cols, (y + 0.5) / rows);
+          }
+        }
+
+        // RGB 固定白，只有 alpha 参与 destination-in
+        const d = maskData.data;
+        for (let i = 0; i < maskT.length; i++) {
+          d[i * 4] = 255; d[i * 4 + 1] = 255; d[i * 4 + 2] = 255; d[i * 4 + 3] = 255;
+        }
+      }
+
+      /* ---------------- 3. 采样文字像素，生成粒子 ---------------- */
+      function buildParticles() {
+        const tctx = srcText.getContext('2d');
+        const sw = srcText.width, sh = srcText.height;
+        const data = tctx.getImageData(0, 0, sw, sh).data;
+
+        let gap = 1.8; // CSS px
+        let pts = [];
+
+        for (let guard = 0; guard < 12; guard++) {
+          const step = Math.max(1, Math.round(gap * DPR));
+          pts = [];
+
+          for (let y = 0; y < sh; y += step) {
+            for (let x = 0; x < sw; x += step) {
+              if (data[(y * sw + x) * 4 + 3] < 140) continue;
+
+              const cx = x / DPR;
+              const cy = y / DPR;
+              const nx = cx / W;
+              const ny = cy / H;
+
+              const ox = cx - W / 2;
+              const oy = cy - H / 2;
+              const len = Math.hypot(ox, oy) || 1;
+
+              pts.push({
+                x: cx + (Math.random() - 0.5) * 1.8,
+                y: cy + (Math.random() - 0.5) * 1.8,
+                t: thresholdAt(nx, ny),
+                dx: (ox / len) * 0.85 + (Math.random() - 0.5) * 0.5,
+                dy: (oy / len) * 0.55 - 0.55 + (Math.random() - 0.5) * 0.5,
+                size: 0.9 + Math.random() * 1.8,
+                phase: Math.random() * Math.PI * 2,
+                spread: 50 + Math.random() * 95,
+                wobble: 14 + Math.random() * 40,
+                accent: Math.random() < 0.1
+              });
+            }
+          }
+
+          if (pts.length <= MAX_PARTICLES) break;
+          gap += 0.6;
+        }
+
+        // 同一类颜色排在一起，渲染时少切 fillStyle
+        pts.sort((a, b) => (a.accent === b.accent ? 0 : a.accent ? 1 : -1));
+        particles = pts;
+      }
+
+      /* ---------------- 4. 逐帧遮罩 ---------------- */
+      function updateMask(p) {
+        const d = maskData.data;
+
+        for (let i = 0; i < maskT.length; i++) {
+          let a = (p - (maskT[i] - EDGE)) / (2 * EDGE);
+          a = a < 0 ? 0 : a > 1 ? 1 : a;
+          const e = a * a * (3 - 2 * a);      // smoothstep：软边
+          d[i * 4 + 3] = (1 - e) * 255;       // 擦掉的部分 alpha → 0
+        }
+
+        mctx.putImageData(maskData, 0, 0);
+      }
+
+      /* ---------------- 5. 渲染 ---------------- */
+      function render(p) {
+        // 背景是 CSS 的，canvas 保持透明
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (p <= 0.0005) {
+          ctx.drawImage(srcText, 0, 0);       // 未滚动：直接画清晰文字
+        } else {
+          lctx.setTransform(1, 0, 0, 1, 0, 0);
+          lctx.clearRect(0, 0, layer.width, layer.height);
+          lctx.drawImage(srcText, 0, 0);
+
+          updateMask(p);
+
+          lctx.globalCompositeOperation = 'destination-in';
+          lctx.imageSmoothingEnabled = true;
+          lctx.drawImage(maskCanvas, 0, 0, layer.width, layer.height);
+          lctx.globalCompositeOperation = 'source-over';
+
+          ctx.drawImage(layer, 0, 0);
+        }
+
+        // 粒子
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+        let fill = '';
+        for (let i = 0; i < particles.length; i++) {
+          const pt = particles[i];
+          const span = 1 - pt.t;
+          if (span <= 0) continue;
+
+          const local = (p - pt.t) / span;
+          if (local <= 0) continue;
+
+          const e = local * local * (3 - 2 * local);
+          const fadeIn = Math.min(1, local / 0.22);   // 刚脱离时淡入，避免边缘像点阵
+          const alpha = fadeIn * (1 - e * e) * 0.95;
+          if (alpha <= 0.01) continue;
+
+          const px = pt.x + pt.dx * e * pt.spread + Math.cos(pt.phase + p * 5.2) * pt.wobble * e;
+          const py = pt.y + pt.dy * e * pt.spread + Math.sin(pt.phase * 1.3 + p * 4.1) * pt.wobble * e * 0.7 + e * e * 26;
+          const size = pt.size * (1 - 0.45 * e);
+
+          const color = pt.accent ? '126, 240, 196' : '232, 240, 255';
+          if (color !== fill) {
+            fill = color;
+            ctx.fillStyle = `rgb(${color})`;
+          }
+
+          ctx.globalAlpha = alpha;
+          ctx.fillRect(px, py, size, size);
+        }
+
+        ctx.globalAlpha = 1;
+      }
+
+      /* ---------------- 6. 滚动进度 ---------------- */
+      function readProgress() {
+        const rect = section.getBoundingClientRect();
+        const total = section.offsetHeight - window.innerHeight;
+        if (total <= 0) return 0;
+        return Math.min(1, Math.max(0, -rect.top / total));
+      }
+
+      function tick() {
+        target = REDUCED ? 0 : readProgress();
+        q += (target - q) * 0.15;
+        if (Math.abs(target - q) < 0.0004) q = target;
+
+        render(q);
+        meter.style.transform = `scaleX(${q.toFixed(4)})`;
+
+        raf = requestAnimationFrame(tick);
+      }
+
+      /* ---------------- 启动 ---------------- */
+      let resizeTimer = 0;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(resize, 180);
+      });
+
+      resize();
+      tick();
+
+      // 调试：控制台可用 fxZoo.setProgress(0.5) 定格
+      window.fxZoo = {
+        setProgress(v) { q = target = Math.min(1, Math.max(0, v)); render(q); meter.style.transform = `scaleX(${q})`; },
+        get particles() { return particles.length; }
+      };
+    })();
+  </script>
+</body>
+
+</html>

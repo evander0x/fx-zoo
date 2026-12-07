@@ -28,6 +28,7 @@ fx-zoo/
 | [001](loading/001-jiejoe-loader/) | JIEJOE 双层滑出加载 | loading | Lottie + GSAP | jiejoe.com |
 | [002](typography/002-type-sound/) | 打字机音效文字 | typography | Web Audio + Canvas | 原创 |
 | [003](cursor/003-click-ripple/) | 鼠标点击波纹 | cursor | Canvas 2D + Vanilla JS | 原创 |
+| [004](typography/004-particle-dissolve/) | 文字随滚动溶解成粒子 | typography | Canvas 2D | 原创 |
 
 ## 预览
 
