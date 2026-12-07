@@ -15,8 +15,12 @@ fx-zoo/
 ├── cursor/                 # 光标：跟随、磁吸、拖尾
 │   └── 003-click-ripple/
 ├── scroll/                 # 滚动：视差、滚动驱动、吸顶
-└── typography/             # 文字：逐字入场、拆分、可变字体
-    └── 002-type-sound/
+├── typography/             # 文字：逐字入场、拆分、溶解
+│   ├── 002-type-sound/
+│   ├── 004-particle-dissolve/
+│   └── 005-particle-dissolve-3d/
+└── notes/
+    └── websites.md         # 前端交互资源清单（画廊 / 组件站 / 拆站流程）
 ```
 
 > 分类目录会随着效果增加逐步补齐。
@@ -52,6 +56,11 @@ python3 -m http.server 8080
 4. 提 PR，说明效果来源与可学习的点。
 
 命名约定：**编号 + 短横线 + 英文短名**（`001-jiejoe-loader`），编号全局递增、不复用。
+
+## 资源
+
+找灵感、抄代码、拆实现的站点清单：[`notes/websites.md`](notes/websites.md)
+（Awwwards / Codrops / Three.js examples / 创意工作室 + 一套拆站流程）。
 
 ## 版权
 
