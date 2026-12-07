@@ -68,7 +68,7 @@
       "category": "typography",
       "path": "typography/005-particle-dissolve-3d/",
       "tech": ["Three.js", "ShaderMaterial", "WebGL", "Bloom"],
-      "tags": ["text", "particles", "scroll", "dissolve", "3d", "glsl", "bloom"],
+      "tags": ["text", "particles", "scroll", "dissolve", "3d", "glsl", "bloom", "motion-blur", "pointer"],
       "source": "original",
       "license": "MIT",
       "added": "2026-12-07"

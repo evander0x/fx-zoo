@@ -189,7 +189,7 @@
     <div>
       <p class="intro-kicker">fx-zoo · 005 · typography / 3D</p>
       <h1>同一个效果，<br>这次粒子有了景深。</h1>
-      <p>滚动让文字碎开，粒子朝镜头方向散开；<br>辉光会把亮部晕开，停下之后粒子还会慢慢漂浮。</p>
+      <p>滚动让文字碎开，粒子朝镜头散开；<br>鼠标是排斥力场，快滚会拉出拖尾，停下还会漂。</p>
     </div>
     <p class="scroll-cue">SCROLL</p>
   </section>
@@ -220,14 +220,16 @@
       'use strict';
 
       /* ============================================================
-         005 · 文字溶解成 3D 粒子（Bloom + 空转漂浮）
+         005 · 文字溶解成 3D 粒子
          ------------------------------------------------------------
          渲染链：
-           文字采样成点云 → 场景画到 HalfFloat RT
-           → 亮部提取 → 高斯模糊 ×2 → 场景 + 辉光 合成到屏幕
-         空转漂浮：
-           滚动停下 0.45s 后 uIdle 缓慢升到 1，粒子叠一层正弦漂移；
-           一旦继续滚动，uIdle 回落，位置仍然只由进度决定。
+           点云 → rtPoints
+                → 拖尾反馈（prev*decay + 当前，max 合成）
+                → 亮部提取 → 高斯模糊 ×3
+                → 背景 + 拖尾 + 辉光 合成到屏幕
+         交互：
+           鼠标是力场（局部把粒子吹开，可逆）
+           停滚 0.45s 后 uIdle 升起，粒子缓慢漂浮
          ============================================================ */
 
       THREE.ColorManagement.enabled = false;
@@ -239,7 +241,7 @@
       const LINES = (stage.dataset.lines || 'CREATIVE|MOTION').split('|');
       const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-      /* ---------------- 阈值场（和 2D 版同一套） ---------------- */
+      /* ---------------- 阈值场 ---------------- */
       function hash(x, y) {
         const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
         return s - Math.floor(s);
@@ -267,6 +269,8 @@
       let pointerX = 0, pointerY = 0;
       let elapsed = 0, last = 0;
       let idle = 0, idleTimer = 0, lastScrollY = window.scrollY;
+      let trailDecay = 0.5;
+      let scrollSpeed = 0, prevScrollY = window.scrollY;
 
       try {
         renderer = new THREE.WebGLRenderer({ canvas, alpha: false, antialias: false, powerPreference: 'high-performance' });
@@ -289,35 +293,12 @@
         uDist: { value: 1000 },
         uTime: { value: 0 },
         uIdle: { value: 0 },
+        uMouse: { value: new THREE.Vector2(0, 0) },
+        uMouseRadius: { value: 130 },
+        uMouseStrength: { value: 0 },
         uColorA: { value: new THREE.Color('#f4f8ff') },
         uColorB: { value: new THREE.Color('#7ef0c4') }
       };
-
-      /* ---------------- 背景：全屏渐变（替代 CSS 背景） ---------------- */
-      const bgMat = new THREE.ShaderMaterial({
-        depthTest: false,
-        depthWrite: false,
-        uniforms: { uRes: { value: new THREE.Vector2(1, 1) } },
-        vertexShader: `
-          void main() { gl_Position = vec4(position.xy, 0.9999, 1.0); }
-        `,
-        fragmentShader: `
-          uniform vec2 uRes;
-          void main() {
-            vec2 uv = gl_FragCoord.xy / uRes;
-            vec3 top = vec3(0.031, 0.071, 0.133);
-            vec3 bot = vec3(0.016, 0.043, 0.078);
-            vec3 col = mix(bot, top, smoothstep(0.0, 1.0, uv.y));
-            float glow = exp(-length((uv - vec2(0.5, 1.08)) * vec2(1.5, 1.0)) * 2.4);
-            col += vec3(0.028, 0.07, 0.115) * glow;
-            gl_FragColor = vec4(col, 1.0);
-          }
-        `
-      });
-      const bgQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), bgMat);
-      bgQuad.frustumCulled = false;
-      bgQuad.renderOrder = -1;
-      scene.add(bgQuad);
 
       /* ---------------- 点云 shader ---------------- */
       const vertexShader = /* glsl */`
@@ -326,6 +307,9 @@
         uniform float uDist;
         uniform float uTime;
         uniform float uIdle;
+        uniform vec2  uMouse;
+        uniform float uMouseRadius;
+        uniform float uMouseStrength;
 
         attribute float aT;
         attribute vec3  aDir;
@@ -347,13 +331,20 @@
           pos.y += cos(aPhase * 1.3 + uProgress * 4.3) * 11.0 * e - e * e * 34.0;
           pos.z += e * (70.0 + 90.0 * sin(aPhase * 1.7));
 
-          // 空转漂浮：整字只给 0.8px 的呼吸，碎掉的粒子给到 ~9px
+          // 空转漂浮
           vec3 drift = vec3(
             sin(uTime * 0.55 + aPhase * 2.0),
             cos(uTime * 0.45 + aPhase * 1.7),
             sin(uTime * 0.35 + aPhase * 3.1)
           );
           pos += drift * uIdle * (0.8 + 8.0 * e);
+
+          // 鼠标力场：光标附近把粒子推开，离开后原路回来
+          vec2 md = pos.xy - uMouse;
+          float mdLen = length(md);
+          float fall = 1.0 - smoothstep(0.0, uMouseRadius, mdLen);
+          pos.xy += (md / max(mdLen, 0.001)) * fall * 58.0 * uMouseStrength;
+          pos.z  += fall * uMouseStrength * 42.0;
 
           vec4 mv = modelViewMatrix * vec4(pos, 1.0);
           gl_Position = projectionMatrix * mv;
@@ -389,10 +380,17 @@
         depthBuffer: false,
         stencilBuffer: false
       };
-      const rtScene = new THREE.WebGLRenderTarget(1, 1, { ...rtOpts, type: THREE.HalfFloatType });
-      const rtBright = new THREE.WebGLRenderTarget(1, 1, { ...rtOpts, type: THREE.HalfFloatType });
-      const rtA = new THREE.WebGLRenderTarget(1, 1, { ...rtOpts, type: THREE.HalfFloatType });
-      const rtB = new THREE.WebGLRenderTarget(1, 1, { ...rtOpts, type: THREE.HalfFloatType });
+      const mkRT = () => new THREE.WebGLRenderTarget(1, 1, { ...rtOpts, type: THREE.HalfFloatType });
+
+      const rtPoints = mkRT();
+      const rtTrailA = mkRT();
+      const rtTrailB = mkRT();
+      const rtBright = mkRT();
+      const rtA = mkRT();
+      const rtB = mkRT();
+
+      let trailRead = rtTrailA;
+      let trailWrite = rtTrailB;
 
       const quadScene = new THREE.Scene();
       const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -404,6 +402,29 @@
         varying vec2 vUv;
         void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
       `;
+
+      // 拖尾：上一帧衰减后与当前帧取 max，亮核不累积、拖影按 decay 收缩
+      const trailMat = new THREE.ShaderMaterial({
+        depthTest: false,
+        depthWrite: false,
+        uniforms: {
+          tPrev: { value: null },
+          tCur: { value: null },
+          uDecay: { value: 0.5 }
+        },
+        vertexShader: quadVert,
+        fragmentShader: /* glsl */`
+          uniform sampler2D tPrev;
+          uniform sampler2D tCur;
+          uniform float uDecay;
+          varying vec2 vUv;
+          void main() {
+            vec3 prev = texture2D(tPrev, vUv).rgb * uDecay;
+            vec3 cur  = texture2D(tCur, vUv).rgb;
+            gl_FragColor = vec4(max(prev, cur), 1.0);
+          }
+        `
+      });
 
       const brightMat = new THREE.ShaderMaterial({
         depthTest: false,
@@ -456,24 +477,37 @@
         `
       });
 
+      // 最终合成：背景渐变 + 拖尾 + 辉光
       const finalMat = new THREE.ShaderMaterial({
         depthTest: false,
         depthWrite: false,
         uniforms: {
-          tScene: { value: null },
+          tTrail: { value: null },
           tBloom: { value: null },
-          uStrength: { value: 5.0 }
+          uStrength: { value: 5.0 },
+          uRes: { value: new THREE.Vector2(1, 1) }
         },
         vertexShader: quadVert,
         fragmentShader: /* glsl */`
-          uniform sampler2D tScene;
+          uniform sampler2D tTrail;
           uniform sampler2D tBloom;
           uniform float uStrength;
+          uniform vec2 uRes;
           varying vec2 vUv;
+
           void main() {
-            vec3 base = texture2D(tScene, vUv).rgb;
+            vec2 uv = gl_FragCoord.xy / uRes;
+
+            vec3 top = vec3(0.031, 0.071, 0.133);
+            vec3 bot = vec3(0.016, 0.043, 0.078);
+            vec3 bg = mix(bot, top, smoothstep(0.0, 1.0, uv.y));
+            float glow = exp(-length((uv - vec2(0.5, 1.08)) * vec2(1.5, 1.0)) * 2.4);
+            bg += vec3(0.028, 0.07, 0.115) * glow;
+
+            vec3 trail = texture2D(tTrail, vUv).rgb;
             vec3 bloom = texture2D(tBloom, vUv).rgb;
-            gl_FragColor = vec4(base + bloom * uStrength, 1.0);
+
+            gl_FragColor = vec4(bg + trail + bloom * uStrength, 1.0);
           }
         `
       });
@@ -503,16 +537,27 @@
           finalMat.uniforms.uStrength.value = 0.65 + (5.0 - 0.65) * s;
         }
 
-        // RT：场景全分辨率，辉光用半分辨率
+        // RT：全分辨率；辉光用半分辨率
         const bw = Math.max(2, Math.round(W * dpr));
         const bh = Math.max(2, Math.round(H * dpr));
         const hw = Math.max(1, bw >> 1);
         const hh = Math.max(1, bh >> 1);
-        rtScene.setSize(bw, bh);
+
+        rtPoints.setSize(bw, bh);
+        rtTrailA.setSize(bw, bh);
+        rtTrailB.setSize(bw, bh);
         rtBright.setSize(hw, hh);
         rtA.setSize(hw, hh);
         rtB.setSize(hw, hh);
-        bgMat.uniforms.uRes.value.set(bw, bh);
+        finalMat.uniforms.uRes.value.set(bw, bh);
+
+        // 清空拖尾，避免 resize 后残留
+        renderer.setRenderTarget(rtPoints); renderer.clear();
+        renderer.setRenderTarget(rtTrailA); renderer.clear();
+        renderer.setRenderTarget(rtTrailB); renderer.clear();
+        renderer.setRenderTarget(null);
+        trailRead = rtTrailA;
+        trailWrite = rtTrailB;
 
         // ---- 2D 画布排版 ----
         const tex = document.createElement('canvas');
@@ -617,10 +662,31 @@
         return Math.min(1, Math.max(0, -rect.top / total));
       }
 
+      let mouseWorld = new THREE.Vector2(0, 0);
+      let mouseStrength = 0;
+      let pointerSpeed = 0;
+      let pointerInside = false;
+      let lastPointer = { x: 0, y: 0, t: 0 };
+
       window.addEventListener('pointermove', (e) => {
-        pointerX = (e.clientX / window.innerWidth) * 2 - 1;
-        pointerY = (e.clientY / window.innerHeight) * 2 - 1;
+        const nx = (e.clientX / window.innerWidth) * 2 - 1;
+        const ny = -(e.clientY / window.innerHeight) * 2 + 1;
+        mouseWorld.set(nx * (W / 2), ny * (H / 2));
+
+        pointerX = nx;
+        pointerY = -ny;
+
+        const now = performance.now();
+        const dtp = Math.max(0.016, (now - lastPointer.t) / 1000);
+        const dx = e.clientX - lastPointer.x;
+        const dy = e.clientY - lastPointer.y;
+        if (lastPointer.t) pointerSpeed = pointerSpeed * 0.7 + (Math.hypot(dx, dy) / dtp) * 0.3;
+        lastPointer = { x: e.clientX, y: e.clientY, t: now };
+
+        pointerInside = true;
       }, { passive: true });
+
+      document.addEventListener('pointerleave', () => { pointerInside = false; });
 
       let resizeTimer = 0;
       window.addEventListener('resize', () => {
@@ -630,16 +696,29 @@
 
       /* ---------------- 渲染一帧 ---------------- */
       function renderFrame() {
-        renderer.setRenderTarget(rtScene);
+        // 1. 纯粒子
+        renderer.setRenderTarget(rtPoints);
         renderer.render(scene, camera);
 
-        // 1. 亮部
-        brightMat.uniforms.tScene.value = rtScene.texture;
+        // 2. 拖尾反馈
+        trailMat.uniforms.tPrev.value = trailRead.texture;
+        trailMat.uniforms.tCur.value = rtPoints.texture;
+        trailMat.uniforms.uDecay.value = trailDecay;
+        quad.material = trailMat;
+        renderer.setRenderTarget(trailWrite);
+        renderer.render(quadScene, quadCam);
+
+        const swap = trailRead;
+        trailRead = trailWrite;
+        trailWrite = swap;
+
+        // 3. 亮部
+        brightMat.uniforms.tScene.value = trailRead.texture;
         quad.material = brightMat;
         renderer.setRenderTarget(rtBright);
         renderer.render(quadScene, quadCam);
 
-        // 2. 高斯模糊（两轮，横向 + 纵向）
+        // 4. 高斯模糊（3 轮）
         let src = rtBright.texture;
         for (let i = 0; i < 3; i++) {
           blurMat.uniforms.tDiffuse.value = src;
@@ -656,8 +735,8 @@
           src = rtB.texture;
         }
 
-        // 3. 合成
-        finalMat.uniforms.tScene.value = rtScene.texture;
+        // 5. 合成
+        finalMat.uniforms.tTrail.value = trailRead.texture;
         finalMat.uniforms.tBloom.value = rtB.texture;
         quad.material = finalMat;
         renderer.setRenderTarget(null);
@@ -673,23 +752,40 @@
         q += (target - q) * 0.12;
         if (Math.abs(target - q) < 0.0004) q = target;
 
-        // 空转检测：滚动停下 0.45s 后开始漂浮
+        // 空转检测
         const y = window.scrollY;
-        if (Math.abs(y - lastScrollY) > 0.5) idleTimer = 0;
+        const dyScroll = Math.abs(y - prevScrollY);
+        prevScrollY = y;
+
+        if (dyScroll > 0.5) idleTimer = 0;
         else idleTimer += dt;
-        lastScrollY = y;
 
         const idleTarget = (idleTimer > 0.45 && !REDUCED) ? 1 : 0;
         idle += (idleTarget - idle) * 0.03;
 
+        // 滚动速度 → 拖尾长度
+        scrollSpeed = scrollSpeed * 0.82 + (dyScroll / Math.max(0.001, dt)) * 0.18;
+        const decayTarget = 0.3 + 0.55 * Math.min(1, scrollSpeed / 2200);
+        trailDecay += (decayTarget - trailDecay) * 0.25;
+
+        // 指针力场强度
+        const stageVisible = stage.getBoundingClientRect().bottom > 0;
+        const strengthTarget = (pointerInside && stageVisible)
+          ? 0.5 + 0.5 * Math.min(1, pointerSpeed / 1400)
+          : 0;
+        mouseStrength += (strengthTarget - mouseStrength) * 0.1;
+        pointerSpeed *= 0.9;
+
         uniforms.uProgress.value = q;
         uniforms.uTime.value = elapsed;
         uniforms.uIdle.value = idle;
+        uniforms.uMouse.value.copy(mouseWorld);
+        uniforms.uMouseStrength.value = mouseStrength;
         meter.style.transform = `scaleX(${q.toFixed(4)})`;
 
         // 镜头视差
         camera.position.x += (pointerX * 26 - camera.position.x) * 0.05;
-        camera.position.y += (-pointerY * 18 - camera.position.y) * 0.05;
+        camera.position.y += (pointerY * 18 - camera.position.y) * 0.05;
         camera.lookAt(0, 0, 0);
 
         if (points) {
@@ -704,7 +800,7 @@
       buildPoints();
       requestAnimationFrame((t) => { last = t; frame(t); });
 
-      // 调试：fxZoo5.setProgress(0.5)
+      // 调试
       window.fxZoo5 = {
         setProgress(v) {
           q = target = Math.min(1, Math.max(0, v));
@@ -713,8 +809,11 @@
           renderFrame();
         },
         setBloom(v) { finalMat.uniforms.uStrength.value = v; renderFrame(); },
+        setTrail(v) { trailDecay = v; },
         get count() { return points ? points.geometry.attributes.position.count : 0; },
-        get idle() { return idle; }
+        get idle() { return idle; },
+        get trail() { return trailDecay; },
+        get mouse() { return { strength: mouseStrength, x: mouseWorld.x, y: mouseWorld.y, inside: pointerInside }; }
       };
     })();
   </script>
